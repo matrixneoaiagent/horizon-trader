@@ -109,12 +109,13 @@ export class TradingAgent {
     //    so they can close through a daily-loss pause, but never through a user
     //    pause or the kill switch.
     for (const exit of this.risk.checkExits(prices)) {
+      const exitFillPrice = this.monitor.executionPrice(snapshot, exit.symbol);
       const receipt = await this.executeOrder({
         order: {
           symbol: exit.symbol,
           side: "sell",
           qty: exit.qty,
-          price: prices[exit.symbol],
+          price: Number.isFinite(exitFillPrice) ? exitFillPrice : prices[exit.symbol],
           reason: exit.reason,
           emergency: true,
           confidence: 1

@@ -143,7 +143,7 @@ test("on-chain: writes are testnet-only; mainnet is refused", () => {
   );
 });
 
-test("on-chain: RiskVault calldata uses the vault selector and configured address", () => {
+test("on-chain: RiskVault calldata uses the vault selector and configured address", async () => {
   const adapter = new HskSwapV3Adapter({
     rpcUrl: "https://testnet.hsk.xyz",
     chainId: 133,
@@ -163,6 +163,7 @@ test("on-chain: RiskVault calldata uses the vault selector and configured addres
   });
   assert.equal(tx.to, vault);
   assert.equal(tx.data.slice(0, 10), VAULT_SELECTORS.executeSwap);
+  await assert.rejects(() => executor.submitWithSigner({ tx, signer: null }), /signer/);
 });
 
 test("dex normalization: mainnet USDT is USD-like, testnet units are not", () => {

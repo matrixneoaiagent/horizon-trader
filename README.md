@@ -210,8 +210,9 @@ Safety details:
 - **Paper** (default): fee 30 bps, base slippage 5 bps plus a square-root impact
   term from pool depth. No chain, no signature.
 - **On-chain adapter**: builds `SwapRouter02.exactInputSingle` calldata or
-  `RiskVault.executeSwap` calldata. It never signs. `assertTestnetWritable`
-  refuses anything except chain 133.
+  `RiskVault.executeSwap` calldata. It never signs; `submitWithSigner(tx, signer)`
+  accepts an external signer callback (hardware wallet/KMS/`cast`) and submits
+  only on chain 133. `assertTestnetWritable` refuses anything else.
 - **RiskVault** (optional): owner deposits allowlisted tokens; the agent can
   only call `executeSwap` through an allowlisted router, within per-token caps,
   exposure caps, daily trade count and cooldown. The agent cannot withdraw.
@@ -274,8 +275,8 @@ CHAT REPLY: Blocked by risk engine:
 - PER_TRADE_CAP: Order notional $408 exceeds the 2% per-trade cap ($199.98)
 
 === 3. Stop-loss hits ===
-RECEIPT {"type":"trade","side":"sell","reason":"stop_loss","realizedPnl":-7.023,...}
-=> stop-loss closed 2427.95830779 HSK at 0.07905057; realized PnL $-7.023
+RECEIPT {"type":"trade","side":"sell","reason":"stop_loss","realizedPnl":-7.1437,...}
+=> stop-loss closed 2427.95830779 HSK at 0.0790007; realized PnL $-7.1437
 
 === 4. Pause via chat, then a new signal is blocked ===
 RECEIPT {"type":"control","action":"pause",...}

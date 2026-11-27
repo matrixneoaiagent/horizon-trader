@@ -219,11 +219,12 @@ export RISK_VAULT_ADDRESS=0x...
 export HSK_TESTNET_RPC=https://testnet.hsk.xyz
 ```
 
-The current `OnchainExecutor` emits unsigned transactions and the UI stays in
-paper mode; wiring a signer into the web process is intentionally out of scope.
-The orchestrator signs with `cast`/a wallet after reviewing the preflight JSON.
-This is a safety feature, not a missing feature: an internet-facing UI process
-should not hold a key.
+The current `OnchainExecutor` emits unsigned transactions, exposes
+`submitWithSigner(tx, signer)` for an external signer, and keeps the UI in paper
+mode. Wiring a key into the web process is intentionally out of scope. The
+orchestrator signs with `cast`/a wallet after reviewing the preflight JSON. This
+is a safety feature, not a missing feature: an internet-facing UI process should
+not hold a key.
 
 ## 5. Post-hackathon mainnet migration (winning teams only)
 

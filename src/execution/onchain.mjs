@@ -86,6 +86,20 @@ export class OnchainExecutor {
   }
 
   /**
+   * Submit through an externally supplied signer callback (hardware wallet,
+   * KMS, Foundry account, etc.). The callback receives the unsigned tx and
+   * must return a raw signed transaction. This process never sees a key.
+   */
+  async submitWithSigner({ tx, signer }) {
+    if (typeof signer !== "function") throw new Error("submitWithSigner needs a signer(tx) -> rawTx callback");
+    const rawTx = await signer(tx);
+    if (typeof rawTx !== "string" || !/^0x[0-9a-fA-F]+$/.test(rawTx)) {
+      throw new Error("signer must return a 0x-prefixed raw transaction");
+    }
+    return this.submitSigned(rawTx);
+  }
+
+  /**
    * Preflight an order: quote, enforce a minimum received, return both the
    * quote and an unsigned transaction. Does not execute anything.
    */
