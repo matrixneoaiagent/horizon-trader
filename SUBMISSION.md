@@ -24,7 +24,7 @@ a placeholder.
 | Strict risk controls and stop-loss | 13 pre-trade checks, 2% per-trade cap, 20% position cap, 3% daily loss auto-pause, 1.5% stop, 3% target, 6 trades/day, 60s cooldown, kill switch |
 | Conversational interface with live positions/PnL and adjustable size/frequency/risk/assets | Chat commands + dashboard: `status`, `positions`, `pnl`, `set risk 2%`, `set max trades`, `set assets`, `pause`, `resume`, `stop` |
 | Build on HSK Chain | HSK mainnet 177 read-only quotes; HSK testnet 133 execution path; `RiskVault` deploy script; mainnet migration path |
-| Demo video + Git link | `<VIDEO_URL>` and `<REPO_URL>` |
+| Demo video + Git link | `<VIDEO_URL>` and `https://github.com/matrixneoaiagent/horizon-trader` |
 
 Bonus-aligned details:
 
@@ -113,7 +113,7 @@ documented. Testnet tokens are labelled as sandbox units, never as dollars.
 ### GitHub / Git link
 
 ```text
-<REPO_URL>
+https://github.com/matrixneoaiagent/horizon-trader
 ```
 
 Use a public repository. The code is MIT. Do not include `.env`, keys,
@@ -140,7 +140,7 @@ sufficient if hosting is not ready.
 ### Deployed contract (testnet)
 
 ```text
-<RISK_VAULT_TESTNET_ADDRESS>
+0x631007badace5d498e0f419fda6e9ea9e3e9ddc3
 ```
 
 Only fill this after the orchestrator deploys and verifies the contract on
@@ -304,7 +304,7 @@ Repository hygiene:
 
 The main agent (orchestrator) still needs to:
 
-1. Push the repo to a public Git host and put the URL in `<REPO_URL>`.
+1. Push the repo to a public Git host and put the URL in `https://github.com/matrixneoaiagent/horizon-trader`.
 2. Optionally deploy `RiskVault` on HSK testnet with `docs/DEPLOY.md`; record the
    address and explorer link.
 3. Record and upload the 2–3 minute video; put the URL in `<VIDEO_URL>`.

@@ -22,6 +22,26 @@ Built for the **HSK Chain Horizon Hackathon · Seoul — Track 1: AI Agent Tradi
 
 ---
 
+
+## Live HSK testnet deployment (2026-11-27)
+
+| Item | Value |
+|---|---|
+| RiskVault | `0x631007badace5d498e0f419fda6e9ea9e3e9ddc3` |
+| Deploy tx | `0xa9ea8b2578a3117a656ad9fe1ab24eb307d9f063904c91876b454648d95d747f` |
+| Owner | `0x23Bfb2f606e34372d04F0703f2B188ca31bB0749` |
+| Agent | `0xdbf0F13efC18Ee5a5a0E3ac21b0C8ACcdcE7e446` |
+| HSKSwap router (testnet) | `0xa6914e66690c6794244b5f66a09eaebf66254237` |
+| WHSK | `0xca8aaceec5db1e91b9ed3a344ba026c4a2b3ebf6` |
+| test-USDT (18 dec) | `0x98b6173a8b7dfc52ce8bc88f1184a918a1ccaa4f` |
+| Explorer | https://testnet-explorer.hskchain.net/address/0x631007badace5d498e0f419fda6e9ea9e3e9ddc3 |
+
+The vault is configured on-chain with `routerAllowed(HSKSwap)=true`,
+`tokenAllowed(WHSK, tUSDT)=true`, per-trade caps, exposure caps, 6 trades/day and
+a 60 s cooldown. The deploy script is `contracts/script/DeployRiskVault.s.sol`;
+the agent cannot withdraw, only the owner can.
+
+
 ## 1. The problem
 
 The hackathon brief asks for an agent that monitors markets, analyzes on-chain
