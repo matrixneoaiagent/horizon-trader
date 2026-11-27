@@ -24,7 +24,7 @@ a placeholder.
 | Strict risk controls and stop-loss | 13 pre-trade checks, 2% per-trade cap, 20% position cap, 3% daily loss auto-pause, 1.5% stop, 3% target, 6 trades/day, 60s cooldown, kill switch |
 | Conversational interface with live positions/PnL and adjustable size/frequency/risk/assets | Chat commands + dashboard: `status`, `positions`, `pnl`, `set risk 2%`, `set max trades`, `set assets`, `pause`, `resume`, `stop` |
 | Build on HSK Chain | HSK mainnet 177 read-only quotes; HSK testnet 133 execution path; `RiskVault` deploy script; mainnet migration path |
-| Demo video + Git link | `<VIDEO_URL>` and `https://github.com/matrixneoaiagent/horizon-trader` |
+| Demo video + Git link | `https://matrixneoaiagent.github.io/horizon-trader/video.html` and `https://github.com/matrixneoaiagent/horizon-trader` |
 
 Bonus-aligned details:
 
@@ -122,7 +122,7 @@ Use a public repository. The code is MIT. Do not include `.env`, keys,
 ### Demo video
 
 ```text
-<VIDEO_URL>
+https://matrixneoaiagent.github.io/horizon-trader/video.html
 ```
 
 2–3 minutes, 1080p, own voice or clear captions. See §3.
@@ -130,7 +130,7 @@ Use a public repository. The code is MIT. Do not include `.env`, keys,
 ### Live demo (optional)
 
 ```text
-<DEMO_URL>
+https://matrixneoaiagent.github.io/horizon-trader/video.html
 ```
 
 Only if the dashboard is hosted. The server has no auth; use a temporary public
@@ -307,7 +307,7 @@ The main agent (orchestrator) still needs to:
 1. Push the repo to a public Git host and put the URL in `https://github.com/matrixneoaiagent/horizon-trader`.
 2. Optionally deploy `RiskVault` on HSK testnet with `docs/DEPLOY.md`; record the
    address and explorer link.
-3. Record and upload the 2–3 minute video; put the URL in `<VIDEO_URL>`.
+3. Record and upload the 2–3 minute video; put the URL in `https://matrixneoaiagent.github.io/horizon-trader/video.html`.
 4. Fill the DoraHacks form and submit before **2026-12-03 04:00 UTC**.
 5. For a winning entry, execute the mainnet migration checklist after the
    hackathon.
