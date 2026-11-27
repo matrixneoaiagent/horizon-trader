@@ -1,0 +1,129 @@
+{
+  "checkedAt": "2026-11-27T21:08:09.806Z",
+  "chainIds": {
+    "mainnet": 177,
+    "testnet": 133
+  },
+  "mainnet": {
+    "network": "HSK Chain Mainnet",
+    "expectedChainId": 177,
+    "chainId": 177,
+    "chainIdOk": true,
+    "blockNumber": 30733274,
+    "rpc": "https://mainnet.hsk.xyz",
+    "explorer": "https://hsk.blockscout.com",
+    "hskswap": {
+      "router02": "0x2c16f75b95cf1390c328ab70e2cee7f4b80bd8f3",
+      "quoterV2": "0x1095a23a4812185344d9abd5143191d8a3a7e36f",
+      "factory": "0x972ca9d1662f5e029cd18327d29026532e84c742",
+      "pool": "0x4ff515761864e7838b0adb8b5b2b8b7a068905dc",
+      "routerHasCode": true,
+      "quoterHasCode": true,
+      "poolHasCode": true
+    },
+    "pool": {
+      "token0": {
+        "address": "0xb210d2120d57b758ee163cffb43e73728c471cf1",
+        "decimals": 18,
+        "symbol": "WHSK"
+      },
+      "token1": {
+        "address": "0xf1b50ed67a9e2cc94ad3c477779e2d4cbfff9029",
+        "decimals": 6,
+        "symbol": "USDT"
+      },
+      "fee": 3000,
+      "tick": -301664,
+      "liquidity": "1475813786831558685",
+      "baseSymbol": "WHSK",
+      "quoteSymbol": "USDT",
+      "reserve0": 5240521.125054,
+      "reserve1": 415807.79582,
+      "reserveBase": 5240521.125054,
+      "reserveQuote": 415807.79582,
+      "price1Per0": 0.07935849787916555,
+      "price": 0.07935849787916555,
+      "priceLabel": "USDT per WHSK"
+    },
+    "quote": {
+      "amountIn": 1,
+      "tokenIn": "0xb210d2120d57b758ee163cffb43e73728c471cf1",
+      "tokenOut": "0xf1b50ed67a9e2cc94ad3c477779e2d4cbfff9029",
+      "amountOut": 0.07912,
+      "ticksCrossed": 0
+    }
+  },
+  "testnet": {
+    "network": "HSK Chain Testnet",
+    "expectedChainId": 133,
+    "chainId": 133,
+    "chainIdOk": true,
+    "blockNumber": 36313515,
+    "rpc": "https://testnet.hsk.xyz",
+    "explorer": "https://testnet-explorer.hskchain.net",
+    "hskswap": {
+      "router02": "0xa6914e66690c6794244b5f66a09eaebf66254237",
+      "quoterV2": "0x5a850f9b26e01c0a10d0b3104e15f2bcd4889070",
+      "factory": "0x2dc2c21d1049f786c535bf9d45f999db5474f3a0",
+      "pool": "0xc076fb478b77633736738579c7f48d2539604a50",
+      "routerHasCode": true,
+      "quoterHasCode": true,
+      "poolHasCode": true
+    },
+    "pool": {
+      "token0": {
+        "address": "0x98b6173a8b7dfc52ce8bc88f1184a918a1ccaa4f",
+        "decimals": 18,
+        "symbol": "USDT"
+      },
+      "token1": {
+        "address": "0xca8aaceec5db1e91b9ed3a344ba026c4a2b3ebf6",
+        "decimals": 18,
+        "symbol": "WHSK"
+      },
+      "fee": 3000,
+      "tick": -39932,
+      "liquidity": "3231210257071971233662",
+      "baseSymbol": "WHSK",
+      "quoteSymbol": "USDT",
+      "reserve0": 23827.653854,
+      "reserve1": 469.785344,
+      "reserveBase": 469.785344,
+      "reserveQuote": 23827.653854,
+      "price1Per0": 0.01844444832544026,
+      "price": 54.216856061816124,
+      "priceLabel": "USDT per WHSK"
+    },
+    "quote": {
+      "amountIn": 1,
+      "tokenIn": "0xca8aaceec5db1e91b9ed3a344ba026c4a2b3ebf6",
+      "tokenOut": "0x98b6173a8b7dfc52ce8bc88f1184a918a1ccaa4f",
+      "amountOut": 53.93167589,
+      "ticksCrossed": 0
+    }
+  },
+  "prices": {
+    "HSK": {
+      "price": 0.079774,
+      "source": "coingecko:hashkey-ecopoints",
+      "change24h": 0.2982947894481452
+    },
+    "BTC": {
+      "price": 59846.15,
+      "source": "binance:spot",
+      "change24h": -1.563
+    },
+    "ETH": {
+      "price": 1668.06,
+      "source": "binance:spot",
+      "change24h": -2.176
+    },
+    "SOL": {
+      "price": 72.08,
+      "source": "binance:spot",
+      "change24h": 0.938
+    }
+  },
+  "priceError": null,
+  "verdict": "PASS"
+}

@@ -1,0 +1,31 @@
+{
+  "name": "horizon-trader",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Horizon Trader — an autonomous, risk-first AI trading agent for HSKSwap on HSK Chain.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.11"
+  },
+  "scripts": {
+    "demo": "node src/demo.mjs",
+    "start": "node src/server.mjs",
+    "chat": "node src/cli.mjs chat",
+    "status": "node src/cli.mjs status",
+    "backtest": "node src/backtest/run.mjs --data data/hsk-30d-4h.json",
+    "test": "node --test test/*.test.mjs",
+    "test:contracts": "cd contracts && forge test -vv",
+    "build:contracts": "cd contracts && forge build",
+    "verify:chain": "node scripts/verify-chain.mjs"
+  },
+  "keywords": [
+    "hsk",
+    "hashkey-chain",
+    "hskswap",
+    "ai-agent",
+    "trading",
+    "risk-engine",
+    "defi"
+  ]
+}

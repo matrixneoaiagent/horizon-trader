@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#070b12" />
+    <title>Horizon Trader — autonomous DEX agent</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="bg-glow"></div>
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark">H</div>
+        <div>
+          <h1>HORIZON TRADER</h1>
+          <p>Autonomous DEX agent · HSK Chain</p>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <div class="pill" id="mode-pill"><span class="dot"></span><span>connecting</span></div>
+        <div class="pill ghost" id="chain-pill">chain —</div>
+        <div class="pill ghost" id="exec-pill">PAPER</div>
+        <button class="btn ghost" id="reset-btn" title="Reset the paper portfolio">Reset</button>
+      </div>
+    </header>
+
+    <div class="banner hidden" id="banner"></div>
+
+    <main class="shell">
+      <section class="stats" aria-label="Portfolio summary">
+        <article class="stat">
+          <span class="label">Equity</span>
+          <strong id="equity">—</strong>
+          <span class="sub" id="cash">cash —</span>
+        </article>
+        <article class="stat">
+          <span class="label">Total PnL</span>
+          <strong id="pnl">—</strong>
+          <span class="sub" id="pnl-pct">—</span>
+        </article>
+        <article class="stat">
+          <span class="label">Day PnL</span>
+          <strong id="day-pnl">—</strong>
+          <span class="sub" id="day-pnl-pct">—</span>
+        </article>
+        <article class="stat">
+          <span class="label">Exposure</span>
+          <strong id="exposure">—</strong>
+          <span class="sub" id="exposure-pct">—</span>
+        </article>
+        <article class="stat">
+          <span class="label">Drawdown</span>
+          <strong id="drawdown">—</strong>
+          <span class="sub">from equity peak</span>
+        </article>
+        <article class="stat status-stat">
+          <span class="label">Risk state</span>
+          <strong id="risk-state">—</strong>
+          <span class="sub" id="risk-sub">—</span>
+        </article>
+      </section>
+
+      <section class="layout">
+        <div class="col-main">
+          <article class="card chart-card">
+            <div class="card-head">
+              <div>
+                <h2>Portfolio curve</h2>
+                <p class="muted" id="chart-sub">paper equity, USD</p>
+              </div>
+              <div class="tabs">
+                <button class="tab active" data-chart="equity">Equity</button>
+                <button class="tab" data-chart="price">HSK price</button>
+              </div>
+            </div>
+            <canvas id="chart" height="220"></canvas>
+            <div class="market-strip">
+              <div><span class="muted">HSK</span> <strong id="hsk-price">—</strong></div>
+              <div><span class="muted">DEX mid</span> <strong id="dex-price">—</strong></div>
+              <div><span class="muted">Spread</span> <strong id="spread">—</strong></div>
+              <div><span class="muted">Source</span> <strong id="price-source">—</strong></div>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card-head">
+              <div>
+                <h2>Positions</h2>
+                <p class="muted">marked at the public reference price; fills at the DEX quote</p>
+              </div>
+              <span class="tag" id="position-count">0 open</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Asset</th>
+                    <th class="num">Qty</th>
+                    <th class="num">Avg</th>
+                    <th class="num">Mark</th>
+                    <th class="num">Notional</th>
+                    <th class="num">PnL</th>
+                    <th class="num">Stop</th>
+                    <th class="num">Target</th>
+                  </tr>
+                </thead>
+                <tbody id="positions-body">
+                  <tr><td colspan="8" class="empty">No open positions. The agent is waiting for an approved signal.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </article>
+
+          <div class="split">
+            <article class="card">
+              <div class="card-head">
+                <div>
+                  <h2>Risk envelope</h2>
+                  <p class="muted">hard limits, checked before every order</p>
+                </div>
+                <span class="tag green" id="risk-tag">ACTIVE</span>
+              </div>
+              <div class="risk-grid" id="risk-grid"></div>
+              <div class="meter-block">
+                <div class="meter-label"><span>Daily loss budget</span><span id="loss-meter-label">—</span></div>
+                <div class="meter"><span id="loss-meter"></span></div>
+              </div>
+              <div class="meter-block">
+                <div class="meter-label"><span>Gross exposure</span><span id="exposure-meter-label">—</span></div>
+                <div class="meter"><span id="exposure-meter"></span></div>
+              </div>
+            </article>
+
+            <article class="card">
+              <div class="card-head">
+                <div>
+                  <h2>Signal engine</h2>
+                  <p class="muted">momentum + mean reversion + DEX spread</p>
+                </div>
+                <span class="tag" id="signal-count">0 signals</span>
+              </div>
+              <div class="signals" id="signals"></div>
+            </article>
+          </div>
+
+          <article class="card">
+            <div class="card-head">
+              <div>
+                <h2>Receipts</h2>
+                <p class="muted">every decision is auditable; rejections include the exact failed check</p>
+              </div>
+              <span class="tag">latest 8</span>
+            </div>
+            <div class="receipts" id="receipts"></div>
+          </article>
+        </div>
+
+        <aside class="col-side">
+          <article class="card chat-card">
+            <div class="card-head">
+              <div>
+                <h2>Agent chat</h2>
+                <p class="muted">adjust risk, inspect PnL, pause the desk</p>
+              </div>
+              <span class="tag" id="chat-state">online</span>
+            </div>
+            <div class="chat-log" id="chat-log">
+              <div class="msg agent">
+                <p>I am Horizon Trader. I watch HSK, BTC, ETH and SOL, explain every signal, and check the risk envelope before any order. Try <code>status</code>, <code>set risk 1%</code> or <code>buy 5000 HSK</code>.</p>
+              </div>
+            </div>
+            <div class="quick" id="quick">
+              <button data-cmd="status">status</button>
+              <button data-cmd="positions">positions</button>
+              <button data-cmd="pnl">pnl</button>
+              <button data-cmd="risk">risk</button>
+              <button data-cmd="set risk 1%">set risk 1%</button>
+              <button data-cmd="pause">pause</button>
+              <button data-cmd="resume">resume</button>
+            </div>
+            <form class="chat-form" id="chat-form">
+              <input id="chat-input" autocomplete="off" placeholder="Ask the agent or type a command…" maxlength="500" />
+              <button class="btn primary" type="submit">Send</button>
+            </form>
+          </article>
+
+          <article class="card">
+            <div class="card-head">
+              <div>
+                <h2>How it decides</h2>
+                <p class="muted">deterministic, no hidden LLM in the loop</p>
+              </div>
+            </div>
+            <ol class="steps">
+              <li><span>01</span> Fuse public prices with the HSKSwap pool quote.</li>
+              <li><span>02</span> Score momentum, mean reversion and spread with inputs attached.</li>
+              <li><span>03</span> Size the order, then run 13 pre-trade checks.</li>
+              <li><span>04</span> Fill in paper or emit an unsigned testnet transaction.</li>
+              <li><span>05</span> Mark positions, enforce stop/target, write a receipt.</li>
+            </ol>
+            <div class="footnote">
+              On-chain writes are refused above HSK testnet (chain 133). The mainnet pool is used read-only for pricing.
+            </div>
+          </article>
+        </aside>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span>Horizon Trader · MIT · paper by default</span>
+      <span>No keys in this repo · no mainnet writes · not financial advice</span>
+    </footer>
+
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>
