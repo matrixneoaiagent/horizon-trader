@@ -34,6 +34,8 @@ Built for the **HSK Chain Horizon Hackathon · Seoul — Track 1: AI Agent Tradi
 
 **Run it:** `node src/demo.mjs` (no install, no keys) · **Watch:** [1:41 demo](https://matrixneoaiagent.github.io/horizon-trader/video.html) · **Verify:** [§9](#9-judge-verification-copy-paste)
 
+**Pitch deck:** [matrixneoaiagent.github.io/horizon-trader/pitch.html](https://matrixneoaiagent.github.io/horizon-trader/pitch.html) — six slides, keyboard navigation, print to PDF.
+
 ## What existed before this hackathon
 
 | Item | Origin |
