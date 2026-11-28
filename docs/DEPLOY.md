@@ -3,11 +3,17 @@
 Everything here is testnet-only unless explicitly marked "post-hackathon". The
 repository never stores a private key, seed phrase or API secret.
 
+The current testnet instance was deployed on 2026-11-27 at
+`0x631007badace5d498e0f419fda6e9ea9e3e9ddc3` (tx
+`0xa9ea8b2578a3117a656ad9fe1ab24eb307d9f063904c91876b454648d95d747f`); this
+guide reproduces it. Mainnet uses the same script with `HSK_ROUTER` and the
+addresses in README §10.3, only after demo selection.
+
 ## 0. Prerequisites
 
 - Node.js **>= 20.11** (tested on 24.22.1). No npm install is required.
 - Foundry (`forge`, `cast`, `anvil`) 1.7.x. This repo was tested with
-  `/tmp/opencode/qday/.tools/bin/forge`, version 1.7.1-dev.
+  Foundry 1.7.1-dev (`forge --version`).
 - A dedicated **HSK testnet** wallet funded from https://faucet.hsk.xyz/faucet.
   Do not reuse a mainnet wallet.
 - Public RPC: `https://testnet.hsk.xyz` (chain id 133).
@@ -15,7 +21,7 @@ repository never stores a private key, seed phrase or API secret.
 ## 1. Local demo (no network, no keys)
 
 ```bash
-cd /tmp/opencode/hsk
+cd horizon-trader
 node src/demo.mjs
 ```
 
@@ -32,7 +38,7 @@ cd contracts && forge test -vv       # 19 tests (uses a mock router)
 ## 2. Dashboard (local)
 
 ```bash
-cd /tmp/opencode/hsk
+cd horizon-trader
 FEED_MODE=mock PORT=8787 node src/server.mjs
 # open http://127.0.0.1:8787
 ```
@@ -66,7 +72,7 @@ Do not write the key into `.env` or the repository.
 ### 3.2 Set public deployment variables
 
 ```bash
-cd /tmp/opencode/hsk/contracts
+cd horizon-trader/contracts
 
 export HSK_TESTNET_RPC=https://testnet.hsk.xyz
 export AGENT_ADDRESS=0x...            # hot agent address (testnet only)
@@ -75,7 +81,7 @@ export MAX_TRADES_PER_DAY=6
 export COOLDOWN_SEC=60
 
 # Verified HSKSwap testnet router (see docs/HSK_FACTS.md)
-export HSK_TESTNET_ROUTER=0xa6914e66690c6794244b5f66a09eaebf66254237
+export HSK_ROUTER=0xa6914e66690c6794244b5f66a09eaebf66254237
 
 # Token A = WHSK, Token B = 18-decimal test USDT (the deepest pool)
 export TOKEN_A=0xca8aaceec5db1e91b9ed3a344ba026c4a2b3ebf6
@@ -163,7 +169,7 @@ The Node adapter builds unsigned calldata; the orchestrator can inspect it and
 then send it with `cast` from the **agent** key. First get a quote and calldata:
 
 ```bash
-cd /tmp/opencode/hsk
+cd horizon-trader
 CHAIN_PROFILE=testnet EXECUTION_MODE=paper node - <<'NODE'
 import { HskSwapV3Adapter } from "./src/market/hskSwap.mjs";
 import { OnchainExecutor } from "./src/execution/onchain.mjs";
@@ -190,7 +196,7 @@ Then send the vault call from the agent address (the agent role must equal
 ```bash
 cast send "$RISK_VAULT_ADDRESS" \
   "executeSwap(address,address,address,uint24,uint256,uint256,uint160)" \
-  "$HSK_TESTNET_ROUTER" "$TOKEN_A" "$TOKEN_B" 3000 \
+  "$HSK_ROUTER" "$TOKEN_A" "$TOKEN_B" 3000 \
   <AMOUNT_IN_RAW> <MIN_OUT_RAW> 0 \
   --rpc-url "$HSK_TESTNET_RPC" --account horizon-agent
 ```

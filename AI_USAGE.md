@@ -20,6 +20,13 @@ No paid API, private dataset, proprietary SDK or copied project was used. The
 only vendored third-party code is `forge-std` (MIT) under
 `contracts/lib/forge-std/`.
 
+**Pre-existing before the hackathon:** Node.js, Foundry/solc, `node:test`,
+`forge-std`, the HSK Chain and HSKSwap contracts/pools, and the public
+CoinGecko/Binance/Coinbase endpoints. The agent, risk engine, signal engine,
+paper broker, backtest, chat parser, server, UI, `RiskVault`, tests and docs were
+written during the hackathon (first commit `7f2865c`, 2026-11-27). No code was
+copied from another hackathon entry.
+
 ## 2. What the AI generated
 
 - The Node ESM agent, market monitor, HSKSwap adapter, signal engine, risk
@@ -81,7 +88,7 @@ funds are involved.
 ## 7. Reproduce the verification
 
 ```bash
-cd /tmp/opencode/hsk
+cd horizon-trader
 node --test test/*.test.mjs
 node src/demo.mjs
 node scripts/verify-chain.mjs

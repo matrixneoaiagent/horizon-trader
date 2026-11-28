@@ -10,15 +10,43 @@ Built for the **HSK Chain Horizon Hackathon · Seoul — Track 1: AI Agent Tradi
 
 - Node.js **zero-dependency** agent (Node 20+), plain HTML/CSS/JS dashboard.
 - Explainable signals: momentum, mean reversion and DEX-vs-reference spread.
-- 13 pre-trade checks: per-trade cap, position cap, gross exposure, daily loss,
-  stop-loss, take-profit, trade count, cooldown, confidence, slippage, pool
-  liquidity and feed freshness.
+- 13 checks on every signal buy (17 codes total): per-trade, position, gross,
+  cash, daily loss, trades/day, cooldown, confidence, slippage, pool depth,
+  feed age, duplicate signals and a one-way kill switch.
+- Stop-loss **1.5%** / take-profit **3%** per position; a **3%** daily loss
+  auto-pauses the desk.
 - Paper trading by default; HSK testnet execution path; mainnet is read-only.
 - `RiskVault.sol` enforces a subset of the caps on-chain (owner custody, agent
   can trade but cannot withdraw, pause/kill).
 - Reproducible backtest on a committed HSK dataset.
 - 48 Node tests + 19 Foundry tests, all passing.
 - No private key, seed phrase, API secret or mainnet transaction in the repo.
+
+## What you see in 30 seconds
+
+![Horizon Trader dashboard: equity, positions, PnL, risk envelope, signals and the chat panel](docs/dashboard.png)
+
+1. **Autonomous loop** — market monitor → explainable signal → risk gate → paper/testnet execution → JSON receipt.
+2. **Hard risk boundary** — 2% per trade, 20% per position, 50% gross, 3% daily-loss auto-pause, 1.5% stop, 6 trades/day, 60 s cooldown, one-way kill switch.
+3. **Chat you can audit** — `set risk 1%`, then `buy 5000 HSK` is rejected with the exact cap; `positions` and `pnl` answer live; `pause` blocks the next signal.
+4. **On-chain backstop** — `RiskVault` on HSK testnet holds custody, caps the agent and lets the owner pause/kill. The agent cannot withdraw.
+5. **Proof, not promises** — 48 Node + 19 Foundry tests, `DEMO PASS`, a reproducible 30-day backtest and a live read-only HSKSwap feed.
+
+**Run it:** `node src/demo.mjs` (no install, no keys) · **Watch:** [1:41 demo](https://matrixneoaiagent.github.io/horizon-trader/video.html) · **Verify:** [§9](#9-judge-verification-copy-paste)
+
+## What existed before this hackathon
+
+| Item | Origin |
+|---|---|
+| Agent, risk engine, signals, paper broker, backtest, chat, UI, `RiskVault`, tests, docs | **New work**, written 2026-11-27 during the hackathon (first commit `7f2865c`; five commits total) |
+| Node.js 24, Foundry 1.7.1, solc 0.8.24, `node:test` | Pre-existing open-source toolchain |
+| `contracts/lib/forge-std` | Pre-existing MIT test library, vendored |
+| HSK Chain, HSKSwap contracts and pools | Deployed by third parties; called read-only, or through an allowlisted router on testnet |
+| CoinGecko / Binance / Coinbase price endpoints | Public APIs, no key or paid plan |
+| `data/hsk-30d-4h.json`, `data/btc-30d-4h.json` | Public OHLC pulled on 2026-11-27 for the backtest |
+| AI coding assistance | Disclosed in [AI_USAGE.md](AI_USAGE.md); there is no LLM in the trade path |
+
+No copied project, private dataset or pre-built trading product was used.
 
 ---
 
@@ -88,7 +116,7 @@ HSKSwap is a Uniswap V3-style DEX. The mainnet router is not listed on the HSK
 docs page, so it was found through the HSK Blockscout search and verified with
 `factory()`, `WETH9()`, `eth_getCode` and a live QuoterV2 call. Testnet pools
 exist, but liquidity is thin; the UI labels test units as test units, never as
-dollars. See [§9](#9-hsk-integration-and-migration-path).
+dollars. See [§10](#10-hsk-integration-and-migration-path).
 
 ---
 
@@ -194,24 +222,46 @@ signal → sizeOrder(equity, confidence, existing position, gross exposure)
        → rejected?  → receipt with reasons[] + failed checks[]
 ```
 
-Defaults are deliberately conservative:
+Defaults are deliberately conservative. Every check below is implemented in
+`src/risk/engine.mjs`; the rejection column is the exact string returned in
+`receipt.reasons[]` (values shown are from a real run at the stated policy).
 
-| Control | Default | Enforcement | Rejection code |
-|---|---:|---|---|
-| Per-trade cap | **2%** of equity | risk engine + vault per-token cap | `PER_TRADE_CAP` |
-| Max position per asset | **20%** | risk engine + vault exposure cap | `MAX_POSITION` |
-| Max gross exposure | **50%** | risk engine | `MAX_GROSS_EXPOSURE` |
-| Max daily loss | **3%** | auto-pause on breach | `DAILY_LOSS` |
-| Stop-loss | **1.5%** per position | exit check every tick | `stop_loss` receipt |
-| Take-profit | **3%** per position | exit check every tick | `take_profit` receipt |
-| Max trades/day | **6** | risk engine + vault | `MAX_TRADES_PER_DAY` |
-| Cooldown | **60 s** | risk engine + vault | `COOLDOWN` |
-| Min confidence | **0.55** | risk engine | `CONFIDENCE` |
-| Max slippage | **50 bps** | risk engine + broker | `SLIPPAGE` |
-| Pool impact cap | **1%** of depth | risk engine | `POOL_LIQUIDITY` |
-| Stale feed | **30 s** | risk engine | `STALE_FEED` |
-| Duplicate signal | one action per id | risk engine | `DUPLICATE_SIGNAL` |
-| Kill switch | one-way | risk engine + vault | `KILL_SWITCH` |
+A standard signal buy evaluates **13** of these checks; the live path adds
+`SLIPPAGE` and `STALE_FEED` when the order carries an estimate or the snapshot
+age, for **15**. Sell orders replace the buy-only caps with `NO_POSITION` and
+`SELL_SIZE`. All 17 codes are listed.
+
+| # | Check | Applies to | Default | Exact rejection text |
+|---:|---|---|---|---|
+| 1 | `VALID_ORDER` | all | side buy/sell, qty > 0, price > 0 | `VALID_ORDER: Order must have side buy/sell, positive qty and positive price` |
+| 2 | `KILL_SWITCH` | all | armed off; one-way | `KILL_SWITCH: Kill switch is active: manual_kill` |
+| 3 | `DAILY_LOSS` | all | **3%** of day-start equity | `DAILY_LOSS: Day PnL $-600 breached the $300 daily loss budget; trading paused` |
+| 4 | `PAUSED` | all | running | `PAUSED: Trading is paused (manual); resume or investigate before opening risk` |
+| 5 | `CONFIDENCE` | signal orders | **0.55** | `CONFIDENCE: Signal confidence 0.3 is below the 0.55 minimum` |
+| 6 | `STALE_FEED` | when age supplied | **30 s** | `STALE_FEED: Market snapshot is 45s old; limit is 30s` |
+| 7 | `PER_TRADE_CAP` | buys | **2%** of equity | `PER_TRADE_CAP: Order notional $408 exceeds the 2% per-trade cap ($200)` |
+| 8 | `MAX_POSITION` | buys | **20%** of equity | `MAX_POSITION: Position in HSK would be $2099.89; cap is 20% of equity ($2000)` |
+| 9 | `MAX_GROSS_EXPOSURE` | buys | **50%** of equity | `MAX_GROSS_EXPOSURE: Gross exposure would be $5095.84; cap is 50% ($5000)` |
+| 10 | `CASH` | buys | available cash | `CASH: Order notional $195.84 exceeds cash $100` |
+| 11 | `POOL_LIQUIDITY` | buys with depth | **1%** of pool depth | `POOL_LIQUIDITY: Order $195.84 vs pool depth $1000; max 1% = $10` |
+| 12 | `SLIPPAGE` | buys with estimate | **50 bps** | `SLIPPAGE: Expected slippage 120 bps exceeds the 50 bps limit` |
+| 13 | `NO_POSITION` | sells | long-only spot | `NO_POSITION: No HSK position to sell` |
+| 14 | `SELL_SIZE` | sells | ≤ position | `SELL_SIZE: Sell qty 500 exceeds position 400` |
+| 15 | `MAX_TRADES_PER_DAY` | non-emergency | **6** | `MAX_TRADES_PER_DAY: 6 of 6 trades used today` |
+| 16 | `COOLDOWN` | non-emergency | **60 s** | `COOLDOWN: Cooldown active: 42s remaining` |
+| 17 | `DUPLICATE_SIGNAL` | signal with id | one action per id | `DUPLICATE_SIGNAL: Signal sig:HSK:buy:1 was already acted on` |
+
+Exit rules run on every mark, not only on new orders:
+
+| Exit rule | Default | Receipt field |
+|---|---:|---|
+| Stop-loss | **1.5%** below average entry | `reason: "stop_loss"` |
+| Take-profit | **3%** above average entry | `reason: "take_profit"` |
+| Daily-loss auto-pause | **3%** of day-start equity | `pauseReason: "daily_loss_limit"` |
+
+The on-chain `RiskVault` enforces the objective subset — per-token trade cap,
+exposure cap, trades/day and cooldown — plus router/token allowlists, pause and
+a one-way kill.
 
 Safety details:
 
@@ -266,7 +316,7 @@ raw JSON receipts.
 ## 5. One-command demo
 
 ```bash
-cd /tmp/opencode/hsk
+cd horizon-trader
 node src/demo.mjs
 ```
 
@@ -390,9 +440,100 @@ token allowlists, slippage, same-token/zero-amount, ownership, native withdrawal
 
 ---
 
-## 9. HSK integration and migration path
+## 9. Judge verification (copy-paste)
 
-### 9.1 What runs where
+Five checks, no `npm install`, no wallet, no key. Node 20.11+; Foundry is only
+needed for step 2.
+
+### 9.1 Tests and demo
+
+```bash
+git clone https://github.com/matrixneoaiagent/horizon-trader
+cd horizon-trader
+
+node --test test/*.test.mjs     # expect: # tests 48 / # pass 48 / # fail 0
+node src/demo.mjs | grep "DEMO PASS"   # expect: DEMO PASS
+```
+
+The demo is the product in miniature. Expected lines:
+
+```text
+RECEIPT {"type":"risk_rejection",...,"reasons":["PER_TRADE_CAP: Order notional $408 exceeds the 2% per-trade cap ($199.98)"]}
+- PER_TRADE_CAP: Order notional $408 exceeds the 2% per-trade cap ($199.98)
+RECEIPT {"type":"trade",...,"reason":"stop_loss","realizedPnl":-7.1437,...}
+DEMO PASS
+```
+
+### 9.2 Contracts
+
+```bash
+cd contracts && forge test -vv
+# expect: Suite result: ok. 19 passed; 0 failed; 0 skipped
+```
+
+### 9.3 Dashboard and chat
+
+```bash
+node src/server.mjs     # http://127.0.0.1:8787, mock feed, paper mode
+curl -s -X POST localhost:8787/api/chat -H 'content-type: application/json' \
+  -d '{"message":"set risk 1%"}'
+curl -s -X POST localhost:8787/api/chat -H 'content-type: application/json' \
+  -d '{"message":"buy 5000 HSK"}'
+# expect: "Blocked by risk engine:\n- PER_TRADE_CAP: Order notional $408.09
+#          exceeds the 1% per-trade cap ($100)"
+```
+
+### 9.4 Live HSK facts (read-only)
+
+```bash
+node scripts/verify-chain.mjs
+# expect: mainnet chainId=177 ... testnet chainId=133 ... verdict: PASS
+```
+
+### 9.5 On-chain RiskVault (read-only, no key)
+
+```bash
+R=https://testnet.hsk.xyz
+V=0x631007badace5d498e0f419fda6e9ea9e3e9ddc3
+ROUTER=0xa6914e66690c6794244b5f66a09eaebf66254237
+WHSK=0xca8aaceec5db1e91b9ed3a344ba026c4a2b3ebf6
+USDT=0x98b6173a8b7dfc52ce8bc88f1184a918a1ccaa4f
+
+cast chain-id --rpc-url $R                                   # 133
+cast call $V "owner()(address)" --rpc-url $R                 # 0x23Bf...0749
+cast call $V "agent()(address)" --rpc-url $R                 # 0xdbf0...e446
+cast call $V "paused()(bool)" --rpc-url $R                   # false
+cast call $V "killed()(bool)" --rpc-url $R                   # false
+cast call $V "routerAllowed(address)(bool)" $ROUTER --rpc-url $R  # true
+cast call $V "tokenAllowed(address)(bool)" $WHSK --rpc-url $R     # true
+cast call $V "tokenAllowed(address)(bool)" $USDT --rpc-url $R     # true
+cast call $V "maxTradesPerDay()(uint256)" --rpc-url $R       # 6
+cast call $V "cooldown()(uint256)" --rpc-url $R              # 60
+cast call $V "maxTradeAmount(address)(uint256)" $WHSK --rpc-url $R  # 100000000000000000 (0.1 WHSK)
+cast call $V "maxExposure(address)(uint256)" $WHSK --rpc-url $R     # 1000000000000000000 (1 WHSK)
+```
+
+The full addresses, deploy tx and explorer link are in
+[Live HSK testnet deployment](#live-hsk-testnet-deployment-2026-11-27) above.
+These calls are read-only; nothing is signed and no gas is spent.
+
+### 9.6 Brief-to-evidence map
+
+| Brief requirement | Where to verify |
+|---|---|
+| Autonomous trading on a DEX | `src/agent.mjs` loop; HSKSwap V3 adapter in `src/market/hskSwap.mjs`; demo step 1 |
+| Signals and arbitrage/spread | `src/signals/engine.mjs`; spread signal nets 30 bps fee + 5 bps slippage; `test/signals.test.mjs` |
+| Strict risk controls and stop-loss | risk table in [§4.3](#43-risk-engine); demo steps 2–3; `test/risk.test.mjs` |
+| Conversational UI with positions and PnL | dashboard `http://127.0.0.1:8787`; `status`, `positions`, `pnl` |
+| Adjustable size, frequency, risk, assets | `set risk 2%`, `set max trades 6`, `set cooldown 60s`, `set assets HSK,BTC,ETH` |
+| Testnet allowed | `RiskVault` live on chain 133; all writes refuse any other chain |
+| Mainnet only if demo-selected | [§10.3](#103-migration-to-mainnet-winners-only) and `assertTestnetWritable` |
+
+---
+
+## 10. HSK integration and migration path
+
+### 10.1 What runs where
 
 | Layer | Mainnet (177) | Testnet (133) |
 |---|---|---|
@@ -405,7 +546,7 @@ The default UI is mainnet **read-only** for realistic pricing. The testnet
 profile is for execution. Testnet tokens are sandbox units; the UI does not
 pretend they are dollars.
 
-### 9.2 Deploy RiskVault on HSK testnet
+### 10.2 Deploy RiskVault on HSK testnet
 
 Full commands: [`docs/DEPLOY.md`](docs/DEPLOY.md).
 
@@ -416,7 +557,7 @@ export AGENT_ADDRESS=0x...                  # testnet-only hot agent
 export OWNER_ADDRESS=0x...                  # cold owner
 export MAX_TRADES_PER_DAY=6
 export COOLDOWN_SEC=60
-export HSK_TESTNET_ROUTER=0xa6914e66690c6794244b5f66a09eaebf66254237
+export HSK_ROUTER=0xa6914e66690c6794244b5f66a09eaebf66254237
 export TOKEN_A=0xca8aaceec5db1e91b9ed3a344ba026c4a2b3ebf6   # WHSK
 export TOKEN_B=0x98b6173a8b7dfc52ce8bc88f1184a918a1ccaa4f   # test USDT (18 dec)
 export MAX_TRADE_A=100000000000000000
@@ -432,20 +573,76 @@ The script reads **no private key**. Pass a Foundry keystore (`--account`) or a
 CLI `--private-key` from your shell; never commit it. Fund the vault by
 approving and calling `deposit` from the owner (see DEPLOY.md).
 
-### 9.3 Migration to mainnet (winners only)
+### 10.3 Migration to mainnet (winners only)
 
-1. Switch RPC/chain to 177 and the addresses in `docs/HSK_FACTS.md`.
-2. Deploy `RiskVault` with tiny caps; run one swap; verify the `Trade` event.
-3. Raise caps only after the smoke test.
-4. Re-run `node scripts/verify-chain.mjs` and save the JSON.
-5. Keep the UI process keyless; sign with the owner/agent wallet externally.
+The hackathon requires a mainnet deployment only for teams selected for the demo
+and for winners. Nothing here runs before that selection, and nothing in the
+current build can write to mainnet.
+
+**Measured cost.** The testnet deployment used **1,322,713 gas** (tx
+`0xa9ea8b25…d747f`, status `true`). HSK mainnet charged a **500 gwei** base fee on
+every block checked on 2026-11-28, so the same deployment costs:
+
+| Item | Gas | Cost at 500 gwei |
+|---|---:|---:|
+| `RiskVault` deploy + 7 configuration calls | 1,322,713 (measured) | **0.6614 HSK** ≈ $0.05 |
+| ERC-20 `approve` + `deposit` (estimate) | ~80,000 | ~0.04 HSK |
+| First smoke-test swap (estimate) | ~150,000 | ~0.08 HSK |
+| **Smoke-test total** | ~1.55M | **~0.78 HSK** ≈ $0.06 |
+| Recommended deployer balance | — | **2–5 HSK** ≈ $0.16–0.40 |
+
+At the 2026-11-28 HSK price of ~$0.08. The base fee is burned; set
+`--priority-fee 1gwei` or a `maxFeePerGas` of 600 gwei for headroom.
+
+**Exact steps.**
+
+1. Create a **fresh mainnet** deployer (hardware wallet or Foundry keystore).
+   Never reuse the testnet agent key.
+2. Fund it with 2–5 HSK. The repository does not automate token purchases.
+3. Export the mainnet addresses from `docs/HSK_FACTS.md`:
+
+   ```bash
+   export HSK_RPC=https://mainnet.hsk.xyz
+   export AGENT_ADDRESS=0x...        # capped hot agent
+   export OWNER_ADDRESS=0x...        # cold owner
+   export HSK_ROUTER=0x2c16f75b95cf1390c328ab70e2cee7f4b80bd8f3   # HSKSwap
+   export TOKEN_A=0xb210d2120d57b758ee163cffb43e73728c471cf1      # WHSK (18 dec)
+   export TOKEN_B=0xf1b50ed67a9e2cc94ad3c477779e2d4cbfff9029      # USDT (6 dec)
+   export MAX_TRADE_A=100000000000000000        # 0.1 WHSK
+   export MAX_TRADE_B=1000000                    # 1 USDT
+   export MAX_EXPOSURE_A=1000000000000000000     # 1 WHSK
+   export MAX_EXPOSURE_B=2000000                 # 2 USDT
+   export MAX_TRADES_PER_DAY=6
+   export COOLDOWN_SEC=60
+   ```
+
+4. Deploy with tiny caps:
+
+   ```bash
+   cd contracts
+   forge script script/DeployRiskVault.s.sol:DeployRiskVault \
+     --rpc-url "$HSK_RPC" --account horizon-mainnet --broadcast --slow -vv
+   ```
+
+5. Re-read the deployment with the same read-only calls as
+   [§9.5](#95-on-chain-riskvault-read-only-no-key), pointed at
+   `https://mainnet.hsk.xyz`. Confirm `owner`, `agent`, `routerAllowed`,
+   `tokenAllowed` and every cap before funding it.
+6. Owner approves the vault and deposits a **tiny** amount; make one swap and
+   verify the `Trade` event on https://hsk.blockscout.com.
+7. Raise caps only after that smoke test, then `node scripts/verify-chain.mjs`
+   and save the JSON next to `docs/verification-2026-11-27.json`.
+8. Keep the dashboard process keyless. Mainnet execution stays external
+   (`SIGNER_MODE=external`).
 
 `assertTestnetWritable` throws for chain 177 even if `ALLOW_MAINNET_WRITES=true`.
-A mainnet release should be a reviewed code change, not a toggle.
+Enabling live mainnet execution is a reviewed code change with new tests, not a
+configuration toggle. That is deliberate: the demo-selected deployment can use
+the same audited vault while the agent's write path stays off.
 
 ---
 
-## 10. Repository layout
+## 11. Repository layout
 
 ```text
 hsk/
@@ -488,7 +685,7 @@ hsk/
 
 ---
 
-## 11. Security and limitations
+## 12. Security and limitations
 
 **Security properties**
 
@@ -519,7 +716,7 @@ hsk/
 
 ---
 
-## 12. License
+## 13. License
 
 MIT — see [`LICENSE`](LICENSE).
 

@@ -309,7 +309,7 @@ function drawChart() {
   const h = rect.height;
   ctx.clearRect(0, 0, w, h);
 
-  const pad = { left: 8, right: 58, top: 10, bottom: 22 };
+  const pad = { left: 8, right: 76, top: 10, bottom: 22 };
   const plotW = w - pad.left - pad.right;
   const plotH = h - pad.top - pad.bottom;
   const points = chartPoints().filter((p) => Number.isFinite(p.value));
@@ -339,7 +339,10 @@ function drawChart() {
     ctx.lineTo(pad.left + plotW, gy);
     ctx.stroke();
     const value = max - (i / 3) * (max - min);
-    ctx.fillText(state.chart === "equity" ? `$${num(value, 0)}` : price(value), pad.left + plotW + 8, gy + 3);
+    // Pick axis precision from the visible range. A fixed 0 decimals printed
+    // four identical "$10,000" labels during small drawdowns.
+    const axisDigits = max - min >= 100 ? 0 : max - min >= 5 ? 1 : 2;
+    ctx.fillText(state.chart === "equity" ? `$${num(value, axisDigits)}` : price(value), pad.left + plotW + 8, gy + 3);
   }
 
   const rising = points[points.length - 1].value >= points[0].value;

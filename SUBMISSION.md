@@ -21,7 +21,7 @@ a placeholder.
 | Identify signals and execute autonomously | Momentum, mean reversion and DEX/reference spread; sized orders; one action per tick |
 | Spot arbitrage and spread opportunities in real time | Spread detector nets 30 bps fee + 5 bps slippage; circuit-breaker above 8%; explains net edge |
 | Aim for sustained profitability | Backtest harness and risk-first policy; no profitability claim (sample window is a drawdown) |
-| Strict risk controls and stop-loss | 13 pre-trade checks, 2% per-trade cap, 20% position cap, 3% daily loss auto-pause, 1.5% stop, 3% target, 6 trades/day, 60s cooldown, kill switch |
+| Strict risk controls and stop-loss | 13 checks per signal order (17 codes total), 2% per-trade cap, 20% position cap, 3% daily loss auto-pause, 1.5% stop, 3% target, 6 trades/day, 60s cooldown, kill switch |
 | Conversational interface with live positions/PnL and adjustable size/frequency/risk/assets | Chat commands + dashboard: `status`, `positions`, `pnl`, `set risk 2%`, `set max trades`, `set assets`, `pause`, `resume`, `stop` |
 | Build on HSK Chain | HSK mainnet 177 read-only quotes; HSK testnet 133 execution path; `RiskVault` deploy script; mainnet migration path |
 | Demo video + Git link | `https://matrixneoaiagent.github.io/horizon-trader/video.html` and `https://github.com/matrixneoaiagent/horizon-trader` |
@@ -125,17 +125,14 @@ Use a public repository. The code is MIT. Do not include `.env`, keys,
 https://matrixneoaiagent.github.io/horizon-trader/video.html
 ```
 
-2–3 minutes, 1080p, own voice or clear captions. See §3.
+The submitted cut is **1:41**, 1080p, own voice. The full 2:35 shot list is in §3 if it is re-recorded.
 
-### Live demo (optional)
+### Live dashboard (optional)
 
-```text
-https://matrixneoaiagent.github.io/horizon-trader/video.html
-```
-
-Only if the dashboard is hosted. The server has no auth; use a temporary public
-instance behind a reverse proxy and do not expose a signer. A recorded video is
-sufficient if hosting is not ready.
+The interactive dashboard runs locally (`node src/server.mjs`, no auth) and is
+not publicly hosted. The submitted demo is the recorded video above; it shows
+the real UI, the chat and the risk rejections. Host it only behind a reverse
+proxy, in paper mode, with no signer.
 
 ### Deployed contract (testnet)
 
@@ -170,7 +167,7 @@ The backtest is a capital-preservation stress test, not a profitability claim.
 
 ---
 
-## 3. Video shot list (2:35 target)
+## 3. Video shot list (submitted cut 1:41; full 2:35 target if re-recorded)
 
 Record at 1920×1080, browser zoom 110–125%, terminal font ≥ 16px. Close
 notifications. Never show a private key, seed phrase, `.env`, wallet QR or
@@ -200,7 +197,7 @@ personal email. If a wallet address appears, it is a public testnet address.
 
 ## 4. Recording commands
 
-Use a clean terminal in `/tmp/opencode/hsk`.
+Use a clean terminal in the cloned `horizon-trader` repository.
 
 ```bash
 # 1) Tests (show all green)
@@ -260,7 +257,7 @@ and a $408 order; both are valid demonstrations.
 ## 6. Pre-submit checks
 
 ```bash
-cd /tmp/opencode/hsk
+cd horizon-trader
 
 # No secrets tracked
 git grep -nE "PRIVATE_KEY=|MNEMONIC|SEED_PHRASE|API_KEY=|BEGIN (RSA|OPENSSH|EC) PRIVATE" || true
@@ -300,17 +297,20 @@ Repository hygiene:
 
 ---
 
-## 8. Blockers / handoff
+## 8. Status at submission
 
-The main agent (orchestrator) still needs to:
-
-1. Push the repo to a public Git host and put the URL in `https://github.com/matrixneoaiagent/horizon-trader`.
-2. Optionally deploy `RiskVault` on HSK testnet with `docs/DEPLOY.md`; record the
-   address and explorer link.
-3. Record and upload the 2–3 minute video; put the URL in `https://matrixneoaiagent.github.io/horizon-trader/video.html`.
-4. Fill the DoraHacks form and submit before **2026-12-03 04:00 UTC**.
-5. For a winning entry, execute the mainnet migration checklist after the
-   hackathon.
+| Item | Status |
+|---|---|
+| Public repository | ✅ https://github.com/matrixneoaiagent/horizon-trader (MIT, `main`) |
+| Test suites | ✅ 48 Node + 19 Foundry tests pass |
+| One-command demo | ✅ `node src/demo.mjs` prints `DEMO PASS` |
+| Testnet `RiskVault` | ✅ `0x631007badace5d498e0f419fda6e9ea9e3e9ddc3` on chain 133, deploy tx `0xa9ea8b2578a3117a656ad9fe1ab24eb307d9f063904c91876b454648d95d747f` |
+| Recorded demo | ✅ https://matrixneoaiagent.github.io/horizon-trader/video.html |
+| DoraHacks build | ✅ Build 52191, track AI Agent Trading, submitted 2026-11-27 |
+| Mainnet deployment | ⏳ only after demo selection; runbook and cost in README §10.3 |
+| Live mainnet execution | ⏳ deliberately disabled in code (`assertTestnetWritable`) |
 
 No private key, seed phrase or mainnet transaction is required for any of the
-repository work above.
+repository work above. The remaining step needs a human decision: if the build
+is selected for the demo, fund a fresh mainnet deployer with 2–5 HSK and follow
+README §10.3.
